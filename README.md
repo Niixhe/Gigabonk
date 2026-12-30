@@ -8,6 +8,10 @@
 
 Which weapon is carrying your run? How long until the next swarm? GigaBonk puts the answers on your HUD. Press **F3** to choose what you see and where it goes.
 
+[Install](#install) · [Screenshots](#screenshots) · [Player guide](GUIDE.md)
+
+[![Calcium mid-jump with live DPS, keyboard inputs, a speed graph and the next five encounters on the HUD](assets/screenshots/gameplay.png)](assets/screenshots/gameplay.png)
+
 ## Features
 
 | Feature | What you get |
@@ -26,6 +30,8 @@ Which weapon is carrying your run? How long until the next swarm? GigaBonk puts 
 
 **Competitive** keeps the HUD and character stats, disables chest changes and leaves score eligibility to MegaBonk. Switch to Competitive **before starting a fresh run**. Entering Casual even briefly blocks submissions for the rest of that run. Competitive mode cannot guarantee leaderboard eligibility.
 
+[![The F3 menu with the Casual mode switch next to Close and the Scores blocked indicator](assets/screenshots/f3-menu.png)](assets/screenshots/f3-menu.png)
+
 ## Install
 
 Close MegaBonk and choose one method.
@@ -37,6 +43,18 @@ Close MegaBonk and choose one method.
 The first launch can take a few minutes. Look for the yellow **GigaBonk** badge on the main menu. Press **F3 → Edit HUD** to arrange your widgets. On a Mac, try **Fn+F3**.
 
 [Player guide and uninstall options](GUIDE.md) · [Release notes](CHANGELOG.md) · [Building from source and CrossOver](DEVELOPMENT.md)
+
+## Screenshots
+
+Click any screenshot to see it at full size.
+
+| HUD editor | Event timeline |
+| :---: | :---: |
+| [![Four movable widgets with the timeline selected and yellow resize handles at its corners](assets/screenshots/hud-editor.png)](assets/screenshots/hud-editor.png) | [![A double miniboss encounter in 1 minute 56 seconds, followed by mummy and scorpion swarms](assets/screenshots/event-timeline.png)](assets/screenshots/event-timeline.png) |
+
+| Character stats | Run recap |
+| :---: | :---: |
+| [![Megachad's character preview shows 20 extra HP and a 5% movement speed penalty](assets/screenshots/character-stats.png)](assets/screenshots/character-stats.png) | [![Bone takes the gold crown with 96% of the run's damage, leaving 4% for Scythe](assets/screenshots/run-recap.png)](assets/screenshots/run-recap.png) |
 
 ## Feedback
 
