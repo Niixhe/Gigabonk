@@ -1,0 +1,7 @@
+{
+  "name": "GigaBonk",
+  "version_number": "0.1.0",
+  "website_url": "",
+  "description": "See upcoming waves, track live DPS and speed, preview character stats and arrange your HUD. Optional faster chests in Casual mode. Press F3 to customize.",
+  "dependencies": ["BepInEx-BepInExPack_IL2CPP-6.0.794"]
+}

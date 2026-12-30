@@ -1,0 +1,6 @@
+bin/
+obj/
+.cache/
+dist/
+.dev.env
+.DS_Store

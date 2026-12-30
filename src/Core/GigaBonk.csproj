@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Only the compiler runs on the SDK runtime. The plugin uses the loader's BCL. -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <Refs>$(MSBuildProjectDirectory)/../../build/refs</Refs>
+    <Std>$(MSBuildToolsPath)/ref/netstandard.dll</Std>
+    <UseLoader Condition="Exists('$(GamePath)/BepInEx/core/Il2CppInterop.Runtime.dll') and Exists('$(GamePath)/dotnet/System.Private.CoreLib.dll')">true</UseLoader>
+    <UseInterop Condition="Exists('$(GamePath)/BepInEx/interop/Unity.TextMeshPro.dll')">true</UseInterop>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseInterop)'=='true'">
+    <Reference Include="$(GamePath)/BepInEx/interop/*.dll" Exclude="$(GamePath)/BepInEx/interop/UnityEngine.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLoader)'=='true'">
+    <Reference Include="$(GamePath)/dotnet/System.*.dll;$(GamePath)/dotnet/netstandard.dll;$(GamePath)/dotnet/mscorlib.dll;$(GamePath)/BepInEx/core/*.dll" Exclude="$(GamePath)/BepInEx/core/dobby.dll" Private="false" />
+  </ItemGroup>
+  <!-- Before first launch, no game interop assemblies exist. Build metadata-only
+       references for the small public API surface we use. Never deploy these. -->
+  <Target Name="BootstrapReferences" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseInterop)'!='true'">
+    <Message Condition="'$(UseLoader)'=='true'" Importance="high" Text="Using installed BepInEx with compile-only Unity references until interop is generated."/>
+    <Message Condition="'$(UseLoader)'!='true'" Importance="high" Text="First-launch build using compile-only references for BepInEx and Unity."/>
+    <PropertyGroup>
+      <R>$(IntermediateOutputPath)refs</R>
+      <R Condition="'$(UseLoader)'=='true'">$(IntermediateOutputPath)unity-refs</R>
+      <LoaderSymbol Condition="'$(UseLoader)'=='true'">LOADER</LoaderSymbol>
+      <Std Condition="'$(UseLoader)'=='true'">$(GamePath)/dotnet/System.Private.CoreLib.dll;$(GamePath)/dotnet/System.Runtime.dll;$(GamePath)/dotnet/netstandard.dll;$(GamePath)/BepInEx/core/Il2CppInterop.Runtime.dll</Std>
+    </PropertyGroup>
+    <MakeDir Directories="$(R)"/>
+    <Csc Condition="'$(UseLoader)'!='true'" Sources="$(Refs)/0Harmony.cs" References="$(Std)" OutputAssembly="$(R)/0Harmony.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Condition="'$(UseLoader)'!='true'" Sources="$(Refs)/BepInEx.Core.cs" References="$(Std)" OutputAssembly="$(R)/BepInEx.Core.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Condition="'$(UseLoader)'!='true'" Sources="$(Refs)/BepInEx.Unity.IL2CPP.cs" References="$(Std);$(R)/BepInEx.Core.dll" OutputAssembly="$(R)/BepInEx.Unity.IL2CPP.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Condition="'$(UseLoader)'!='true'" Sources="$(Refs)/Il2CppInterop.Runtime.cs" References="$(Std)" OutputAssembly="$(R)/Il2CppInterop.Runtime.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <PropertyGroup Condition="'$(UseLoader)'!='true'"><Std>$(Std);$(R)/Il2CppInterop.Runtime.dll</Std></PropertyGroup>
+    <Csc Sources="$(Refs)/Il2Cppmscorlib.cs" References="$(Std)" OutputAssembly="$(R)/Il2Cppmscorlib.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc DefineConstants="$(LoaderSymbol)" Sources="$(Refs)/UnityEngine.CoreModule.cs" AllowUnsafeBlocks="true" References="$(Std);$(R)/Il2Cppmscorlib.dll" OutputAssembly="$(R)/UnityEngine.CoreModule.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <ItemGroup><Module Include="UnityEngine.UIModule;UnityEngine.UI;UnityEngine.InputLegacyModule;UnityEngine.AnimationModule;UnityEngine.AudioModule"/></ItemGroup>
+    <Csc AllowUnsafeBlocks="true" Sources="$(Refs)/%(Module.Identity).cs" References="$(Std);$(R)/UnityEngine.CoreModule.dll" OutputAssembly="$(R)/%(Module.Identity).dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Sources="$(Refs)/Rewired_Core.cs" References="$(Std);$(R)/UnityEngine.CoreModule.dll;$(R)/Il2Cppmscorlib.dll" OutputAssembly="$(R)/Rewired_Core.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Sources="$(Refs)/Assembly-CSharp.cs" References="$(Std);$(R)/UnityEngine.CoreModule.dll;$(R)/Il2Cppmscorlib.dll;$(R)/UnityEngine.UI.dll;$(R)/UnityEngine.AnimationModule.dll;$(R)/UnityEngine.AudioModule.dll;$(R)/Rewired_Core.dll" OutputAssembly="$(R)/Assembly-CSharp.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <Csc Sources="$(Refs)/Unity.TextMeshPro.cs" References="$(Std);$(R)/UnityEngine.CoreModule.dll;$(R)/UnityEngine.UI.dll" OutputAssembly="$(R)/Unity.TextMeshPro.dll" TargetType="library" RefOnly="true" NoStandardLib="true" />
+    <ItemGroup>
+      <Reference Include="$(Std)" Condition="'$(UseLoader)'!='true'" Private="false"/>
+      <Reference Include="$(R)/*.dll" Private="false"/>
+    </ItemGroup>
+  </Target>
+  <Target Name="Stage" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="../../dist"/>
+  </Target>
+</Project>
