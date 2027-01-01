@@ -2,7 +2,7 @@
 
 > **Before your first run, open MegaBonk’s Settings and turn off “Upload to Leaderboards”.** Keep it off whenever a mod loader is active, even if you only use the HUD. Mods are unofficial.
 >
-> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.2.
+> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.3.
 
 Press **F3** to open or close GigaBonk. On a Mac, try **Fn+F3**. You can change the shortcut under **Settings**. Opening the menu does not pause a run.
 
@@ -22,7 +22,7 @@ Gameplay widgets use MegaBonk’s HUD layer beneath native windows and controls.
 
 ## Leaderboards and upgrades
 
-GigaBonk v0.1.2 blocks score submission, queueing and the final Steam upload for every run. You can still browse leaderboards. The main menu badge, F3 bar and results screen show the upload status.
+GigaBonk v0.1.3 blocks score submission, queueing and the final Steam upload for every run. You can still browse leaderboards. The main menu badge, F3 bar and results screen show the upload status.
 
 GigaBonk leaves MegaBonk’s upload setting unchanged. If the score guard fails to load, GigaBonk disables chest changes and displays a warning. Check that **Upload to Leaderboards** is off in the game’s own settings before playing. This also protects against the plugin failing to load.
 
@@ -30,7 +30,7 @@ To update from v0.1.0, close the game and use the same installation method as be
 
 ## Enemy outlines
 
-Open **F3 → Settings → Enemy outlines** to cycle through **Thin** (default), **Bold** and **Off**. Visible enemies get an outline even between attacks. Change the attack warning color in MegaBonk’s visual settings to change the outline color too. Walls hide the outline, and existing game highlights take priority.
+Open **F3 → Settings → Enemy outlines** to cycle through **Thin** (default), **Bold** and **Off**. Thin colors each model’s built-in toon border at its original width. Bold makes it 60% wider. Off restores the original material. Models without a toon border keep their usual appearance. Change the attack warning color in MegaBonk’s visual settings to change the outline color too. Walls hide the outline, and existing game highlights take priority.
 
 ## Damage meter
 

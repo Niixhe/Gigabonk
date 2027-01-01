@@ -4,9 +4,9 @@ See what's carrying your build, when the next swarm hits and how fast you're mov
 
 > **Before your first run, open MegaBonk’s Settings and turn off “Upload to Leaderboards”.** Keep it off whenever a mod loader is active, even if you only use the HUD. Mods are unofficial.
 >
-> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.2.
+> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.3.
 
-GigaBonk v0.1.2 blocks score uploads on every run. You can still browse the leaderboards. The mod leaves MegaBonk’s upload setting unchanged.
+GigaBonk v0.1.3 blocks score uploads on every run. You can still browse the leaderboards. The mod leaves MegaBonk’s upload setting unchanged.
 
 Choose **F3 → Chests → Vanilla** for the original chest behavior. If you used Competitive in v0.1.0, the update selects Vanilla for you.
 

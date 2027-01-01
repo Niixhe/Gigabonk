@@ -11,11 +11,14 @@ internal sealed class EnemyOutlines : IModule
     public static ConfigEntry<int> Preference(Plugin owner) =>
         owner.Config.Bind("Visuals", "EnemyOutlines", 1, "Enemy outlines in the attack warning color. 0 off, 1 thin, 2 bold.");
 
+    const string Tint = "_OutlineColor", Size = "_OutlineSize";
     readonly ConfigEntry<int> style;
-    readonly Dictionary<int, Highlight> active = new();
+    readonly Dictionary<int, ToonMaterial> variants = new();
+    readonly Dictionary<int, Binding> active = new();
     readonly List<int> expired = new();
     float nextScan;
     int previousStyle, scan;
+    Color previousColor;
 
     public EnemyOutlines(Plugin owner) => style = Preference(owner);
 
@@ -30,10 +33,8 @@ internal sealed class EnemyOutlines : IModule
             return;
         }
 
-        // Unity animates and depth-tests the outlines between roster checks.
         float now = Time.unscaledTime;
         if (setting == previousStyle && now < nextScan) return;
-        previousStyle = setting;
         nextScan = now + .1f;
         var manager = EnemyManager.Instance;
         var enemies = manager ? manager.enemies : null;
@@ -42,7 +43,13 @@ internal sealed class EnemyOutlines : IModule
         if (enemies == null || visuals == null) { Clear(); return; }
 
         var color = MyColorUtility.GetWarningColor((EHpBarColor)visuals.warning_color);
-        float width = setting == 1 ? 2f : 4f;
+        if (setting != previousStyle || !previousColor.Equals(color))
+        {
+            previousStyle = setting;
+            previousColor = color;
+            foreach (var variant in variants.Values) variant.Style(color, setting);
+        }
+
         scan++;
         var entries = enemies.GetEnumerator();
         while (entries.MoveNext())
@@ -50,90 +57,111 @@ internal sealed class EnemyOutlines : IModule
             var enemy = entries.Current.Value;
             if (!enemy) continue;
             var body = enemy.renderer;
-            if (!body || !body.enabled || !body.isVisible || enemy.IsDeadOrDyingNextFrame()) continue;
+            if (!body || !body.enabled || enemy.IsDeadOrDyingNextFrame()) continue;
+            var mark = enemy.outline;
+            if (mark && mark.enabled) continue;
+
+            // The toon shader handles occlusion. Keep the material bound across
+            // camera turns so visibility changes don't wait for a roster scan.
+            var current = body.sharedMaterial;
+            if (!current) continue;
             int id = body.GetInstanceID();
-            if (!active.TryGetValue(id, out var highlight))
+            if (active.TryGetValue(id, out var binding) && binding.Matches(current))
             {
-                // Leave an active native highlight (e.g. a marked target) in control.
-                var effect = enemy.outline;
-                if (!effect) effect = body.GetComponent<Outline>();
-                if (effect && effect.enabled) continue;
-                bool added = !effect;
-                if (added) effect = body.gameObject.AddComponent<Outline>();
-                if (!effect) continue;
-                active[id] = highlight = new Highlight(effect, added);
+                binding.Touch(scan);
+                continue;
             }
-            if (highlight.Apply(color, width)) highlight.Seen = scan;
+
+            int source = current.GetInstanceID();
+            if (!variants.TryGetValue(source, out var variant))
+            {
+                // Hit flashes and special materials may not have a toon pass.
+                if (!current.HasProperty(Tint) || !current.HasProperty(Size) || current.GetFloat(Size) <= 0) continue;
+                variant = new ToonMaterial(current);
+                variants.Add(source, variant);
+                variant.Style(color, setting);
+            }
+            active[id] = new Binding(body, variant, scan);
+            body.sharedMaterial = variant.Styled;
         }
 
-        // Covers pooled enemies, despawns and a camera turning away mid-run.
         expired.Clear();
         foreach (var pair in active)
             if (pair.Value.Seen != scan) expired.Add(pair.Key);
         foreach (int id in expired)
         {
-            active[id].Release();
+            active[id].Restore();
             active.Remove(id);
+        }
+
+        // Some models use instance-specific materials. Drop unused copies
+        // during a long run, after all their renderers have been restored.
+        expired.Clear();
+        foreach (var pair in variants)
+            if (pair.Value.Seen != scan) expired.Add(pair.Key);
+        foreach (int id in expired)
+        {
+            UnityEngine.Object.Destroy(variants[id].Styled);
+            variants.Remove(id);
         }
     }
 
     void Clear()
     {
         previousStyle = 0;
-        foreach (var highlight in active.Values) highlight.Release();
+        foreach (var binding in active.Values) binding.Restore();
         active.Clear();
+        foreach (var variant in variants.Values) UnityEngine.Object.Destroy(variant.Styled);
+        variants.Clear();
     }
 
     public void Dispose() => Clear();
 
-    sealed class Highlight
+    // Share one copy per original material. The shader, mesh, depth state and
+    // per-renderer status effects stay with the game's normal rendering path.
+    sealed class ToonMaterial
     {
-        readonly Outline effect;
-        readonly bool added;
-        readonly Outline.Mode originalMode;
-        readonly Color originalColor;
-        readonly float originalWidth;
-        Color lastColor;
-        float lastWidth;
+        public readonly Material Original, Styled;
+        public readonly int Id;
+        public int Seen;
+        readonly float baseSize;
+
+        public ToonMaterial(Material original)
+        {
+            Original = original;
+            baseSize = original.GetFloat(Size);
+            Styled = new Material(original);
+            Id = Styled.GetInstanceID();
+        }
+
+        public void Style(Color color, int setting)
+        {
+            Styled.SetColor(Tint, color);
+            Styled.SetFloat(Size, baseSize * (setting == 2 ? 1.6f : 1f));
+        }
+    }
+
+    sealed class Binding
+    {
+        readonly Renderer body;
+        readonly ToonMaterial variant;
         public int Seen;
 
-        public Highlight(Outline effect, bool added)
+        public Binding(Renderer body, ToonMaterial variant, int scan)
         {
-            this.effect = effect;
-            this.added = added;
-            originalMode = effect.OutlineMode;
-            originalColor = effect.OutlineColor;
-            originalWidth = effect.OutlineWidth;
+            this.body = body;
+            this.variant = variant;
+            Touch(scan);
         }
 
-        // If MegaBonk takes over a borrowed component, leave its new settings intact.
-        bool Owned => added || lastWidth == 0 || (effect.OutlineMode == Outline.Mode.OutlineVisible &&
-            effect.OutlineWidth == lastWidth && effect.OutlineColor.Equals(lastColor));
+        public void Touch(int scan) => Seen = variant.Seen = scan;
 
-        public bool Apply(Color color, float width)
-        {
-            if (!effect || !Owned) return false;
-            if (lastWidth != width || !lastColor.Equals(color))
-            {
-                effect.OutlineMode = Outline.Mode.OutlineVisible;
-                effect.OutlineColor = lastColor = color;
-                effect.OutlineWidth = lastWidth = width;
-            }
-            if (!effect.enabled) effect.enabled = true;
-            return true;
-        }
+        public bool Matches(Material current) => current && current.GetInstanceID() == variant.Id;
 
-        public void Release()
+        public void Restore()
         {
-            if (!effect || !Owned) return;
-            effect.enabled = false;
-            if (added) UnityEngine.Object.Destroy(effect);
-            else
-            {
-                effect.OutlineMode = originalMode;
-                effect.OutlineColor = originalColor;
-                effect.OutlineWidth = originalWidth;
-            }
+            // A flash, skin change or pool reset may already have replaced it.
+            if (body && Matches(body.sharedMaterial)) body.sharedMaterial = variant.Original;
         }
     }
 }

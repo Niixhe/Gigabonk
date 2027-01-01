@@ -4,13 +4,13 @@
 
 # GigaBonk
 
-**A quality-of-life mod for MegaBonk** · Public beta 0.1.2 · Windows x64 (IL2CPP)
+**A quality-of-life mod for MegaBonk** · Public beta 0.1.3 · Windows x64 (IL2CPP)
 
 Which weapon is carrying your run? How long until the next swarm? GigaBonk puts the answers on your HUD. Press **F3** to choose what you see and where it goes.
 
 > **Before your first run, open MegaBonk’s Settings and turn off “Upload to Leaderboards”.** Keep it off whenever a mod loader is active, even if you only use the HUD. Mods are unofficial.
 >
-> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.2.
+> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.3.
 
 [Install](#install) · [Screenshots](#screenshots) · [Player guide](GUIDE.md)
 
@@ -32,7 +32,7 @@ Which weapon is carrying your run? How long until the next swarm? GigaBonk puts 
 
 ## Leaderboards and chest settings
 
-GigaBonk v0.1.2 blocks score uploads on every run. You can still browse the leaderboards. The mod leaves MegaBonk’s upload setting unchanged.
+GigaBonk v0.1.3 blocks score uploads on every run. You can still browse the leaderboards. The mod leaves MegaBonk’s upload setting unchanged.
 
 Choose **F3 → Chests → Vanilla** for the original chest behavior. To use faster reveals, turn off **Skip Chest Animation** in MegaBonk and choose Fast, Instant or Smart. Players upgrading from Competitive start with Vanilla. Other players keep their saved chest settings.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Enemy outlines now use MegaBonk’s own toon borders to keep the warning color on the silhouette as enemies overlap or turn. Thin keeps the original width and Bold increases it by 60%.
+- Hit flashes and native highlights keep their own appearance.
+
 ## 0.1.2
 
 - Outline visible enemies in MegaBonk’s attack warning color, including between attacks. Choose Thin (default), Bold or Off under **F3 → Settings → Enemy outlines**.

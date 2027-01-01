@@ -34,6 +34,7 @@ namespace UnityEngine
         {
             if (obj is GameObject g) GameObject.Live.Remove(g.Name);
             if (obj is Component c) GameObject.Components.Remove(c);
+            if (obj is Material m) m.Destroyed = true;
         }
         public static T FindObjectOfType<T>() => default;
         public static T FindObjectOfType<T>(bool includeInactive)
@@ -90,8 +91,21 @@ namespace UnityEngine
         public T GetComponent<T>() => gameObject.GetComponent<T>();
     }
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
+    public class Material : Object
+    {
+        readonly System.Collections.Generic.Dictionary<string,object> properties;
+        internal bool Destroyed;
+        internal Material() { properties = new(); }
+        public Material(Material source) { properties = new(source.properties); }
+        public bool HasProperty(string name) => properties.ContainsKey(name);
+        public float GetFloat(string name) => (float)properties[name];
+        public void SetFloat(string name, float value) => properties[name] = value;
+        public void SetColor(string name, Color value) => properties[name] = value;
+        internal Color GetColor(string name) => (Color)properties[name];
+    }
     public class Renderer : Component
     {
+        public Material sharedMaterial { get; set; }
         public bool enabled { get; set; } = true;
         public bool isVisible { get; set; } = true;
     }

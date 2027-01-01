@@ -38,7 +38,7 @@ Highlight a character in the picker and compare the values to Unlocks. Check the
 
 Try a stationary jump in Horizontal and Full 3D, then slide-jump and check the four-second peak. Confirm that the keyboard and speedometer fit around the native HUD on your resolution.
 
-Check **F3 → Settings → Enemy outlines** with a dense swarm and a boss. Change the game’s attack warning color, turn the camera, and check occlusion behind terrain. Compare Thin, Bold and Off for readability and frame rate. Confirm that native marks stay intact.
+Check **F3 → Settings → Enemy outlines** with a dense swarm and a boss. Change the game’s attack warning color, turn the camera, and check occlusion behind terrain. Compare Thin, Bold and Off for readability and frame rate. Check overlapping enemies from several angles. Watch for a second border crossing the nearer model and confirm that hit flashes and native marks stay intact.
 
 With extra jumps available, check that **F3 → Jumps** tracks each jump and resets on landing. Try the number display and below-feet position.
 
@@ -48,6 +48,6 @@ The migration consumes the legacy `General.Competitive` preference once. A value
 
 Look for "Chest controls ready" in the BepInEx log. Compare the glow, icon cycling and music on common chests in Vanilla and Fast at 3×. Listen for a pitch change or audio continuing past the reveal. Then try Instant with a banish left. Check that the choice stays open. With Smart, check that the last banish works and the next chest collects once. Confirm that a legendary still plays its full animation and that closing F3 returns input to the chest.
 
-Start a stage and look for "Timeline ready" in the log. Compare the nearest countdown with the spawn, pause briefly and check that the countdown stays still. The offline tests simulate the UI and loader. They cannot verify actual BepInEx loading, font choice, Game view composition or CrossOver behavior. Look for "GigaBonk 0.1.2 loaded" and "Main menu badge created" in the BepInEx log. Check that the top-right yellow title shimmers, disappears during a run and returns on the menu. Confirm that F3 opens the bar, settings survive a restart and closing restores cursor control. On a Mac, try Fn+F3 if Mission Control intercepts F3.
+Start a stage and look for "Timeline ready" in the log. Compare the nearest countdown with the spawn, pause briefly and check that the countdown stays still. The offline tests simulate the UI and loader. They cannot verify actual BepInEx loading, font choice, Game view composition or CrossOver behavior. Look for "GigaBonk 0.1.3 loaded" and "Main menu badge created" in the BepInEx log. Check that the top-right yellow title shimmers, disappears during a run and returns on the menu. Confirm that F3 opens the bar, settings survive a restart and closing restores cursor control. On a Mac, try Fn+F3 if Mission Control intercepts F3.
 
 UI references include the Unity [RectTransform API](https://docs.unity3d.com/2023.2/Documentation/ScriptReference/RectTransform.html), the installed uGUI Canvas, Canvas Scaler, Basic Layout, Multi-Resolution, Event System, Input Modules, Graphic Raycaster and TextMesh Pro guides, and the BepInEx [IL2CPP plugin contract](https://github.com/BepInEx/BepInEx/blob/master/Runtimes/Unity/BepInEx.Unity.IL2CPP/BasePlugin.cs).
