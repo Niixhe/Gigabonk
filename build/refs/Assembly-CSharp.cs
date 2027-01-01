@@ -1,3 +1,4 @@
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using Assets.Scripts.Game.Spawning.New;
 using Assets.Scripts.Game.Spawning.New.Timelines;
@@ -48,10 +49,22 @@ namespace Assets.Scripts.Inventory__Items__Pickups.AbilitiesPassive
     }
 }
 
+public class PlayerCamera : MonoBehaviour
+{
+    public PlayerCamera() : base(System.IntPtr.Zero) {}
+    public static PlayerCamera Instance { get; set; }
+    public Camera camera { get; set; }
+}
+
 public class PlayerMovement : MonoBehaviour
 {
     public PlayerMovement() : base(System.IntPtr.Zero) {}
     public static PlayerMovement Instance { get; set; }
+    public bool grounded { get; set; }
+    public int aerialJumps { get; set; }
+    internal Vector3 Head, Feet;
+    public Vector3 GetRbHeadPosition() => Head;
+    public Vector3 GetRbFeetPosition() => Feet;
     internal Vector3 Velocity;
     public Vector3 GetVelocity() => Velocity;
 }
@@ -95,6 +108,7 @@ namespace Assets.Scripts.Managers
         public EnemyManager() : base(System.IntPtr.Zero) {}
         public static EnemyManager Instance { get; set; }
         public bool stageBossIsDead { get; set; }
+        public Il2CppSystem.Collections.Generic.Dictionary<uint,Assets.Scripts.Actors.Enemies.Enemy> enemies { get; set; }
         public SummonerController summonerController { get; set; }
     }
 }
@@ -149,7 +163,11 @@ namespace Assets.Scripts.Settings___Saves.SaveFiles
     public class CFGameSettings { public int skip_chest_animation { get; set; } }
     namespace ConfigSaves
     {
-        public class ConfigSaveFile { public CFGameSettings cfGameSettings { get; set; } }
+        public class ConfigSaveFile
+        {
+            public CFGameSettings cfGameSettings { get; set; }
+            public Assets.Scripts.Saves___Serialization.SaveFiles.Configs.ConfigSettingsTypes.CFVisualsSettings cfVisualsSettings { get; set; }
+        }
     }
 }
 public class SaveManager : MonoBehaviour
@@ -240,8 +258,8 @@ namespace Assets.Scripts.Steam
 
 public static class SteamLeaderboardsManagerNew
 {
-    public static void QueueLeaderboardUpload() {}
-    public static void UploadLeaderboardScore() {}
+    public static void QueueLeaderboardUpload(string leaderboardName, int score, Il2CppStructArray<int> details, bool isFriendsLb) {}
+    public static void UploadLeaderboardScore(string leaderboardName, int score, Il2CppStructArray<int> details, bool isFriendsLb) {}
     public static void DownloadLeaderboardEntries() {}
 }
 
@@ -307,5 +325,40 @@ namespace Assets.Scripts.UI.Localization
     public static class LocalizationUtility
     {
         public static string GetLocalizedDamageSource(string source) => source;
+    }
+}
+
+namespace Assets.Scripts.Saves___Serialization.SaveFiles.Configs.ConfigSettingsTypes
+{
+    public class CFVisualsSettings { public int warning_color { get; set; } }
+}
+
+public enum EHpBarColor { Red, White, Yellow, Blue, Magenta }
+namespace Assets.Scripts.Utility
+{
+    public static class MyColorUtility
+    {
+        public static Color GetWarningColor(EHpBarColor color) => new Color(.25f, (int)color / 5f, .5f, 1f);
+    }
+}
+
+public class Outline : MonoBehaviour
+{
+    public Outline() : base(System.IntPtr.Zero) {}
+    public enum Mode { OutlineAll, OutlineVisible, OutlineHidden, OutlineAndSilhouette, SilhouetteOnly }
+    public Mode OutlineMode { get; set; }
+    public Color OutlineColor { get; set; }
+    public float OutlineWidth { get; set; }
+}
+
+namespace Assets.Scripts.Actors.Enemies
+{
+    public class Enemy : MonoBehaviour
+    {
+        public Enemy() : base(System.IntPtr.Zero) {}
+        public Renderer renderer { get; set; }
+        public Outline outline { get; set; }
+        internal bool Dying;
+        public bool IsDeadOrDyingNextFrame() => Dying;
     }
 }

@@ -8,7 +8,6 @@ static class PickerSimulation
     {
         var owner = new Plugin();
         owner.Load();
-        owner.Rules.Toggle();
         var host = new Host(IntPtr.Zero);
         var preference = PickerStats.Preference(owner);
         Scene.TestName = "MainMenu";
@@ -41,7 +40,7 @@ static class PickerSimulation
         var canvas = GameObject.Components.OfType<Canvas>().Last(c => c.gameObject.Name == "GigaBonkPickerStats");
         var rect = copy.GetComponent<RectTransform>();
         check(Mounted() && copy != original && copy.Shown == first.characterData && original.Refreshes == 0 &&
-            !template.activeInHierarchy, "picker uses a separate native stats panel in Competitive");
+            !template.activeInHierarchy, "picker uses a separate native stats panel");
         check(Math.Abs(rect.anchoredPosition.x + 175 - 960 / canvas.scaleFactor) < .01f &&
             rect.anchoredPosition.y == 16 && canvas.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null,
             "panel centered below the preview and click-through");

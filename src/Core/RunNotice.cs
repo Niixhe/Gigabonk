@@ -5,7 +5,6 @@ namespace GigaBonk;
 internal sealed class RunNotice : Overlay
 {
     readonly RunRules rules;
-    bool? endedCasual;
 
     public RunNotice(RunRules rules) => this.rules = rules;
 
@@ -14,14 +13,9 @@ internal sealed class RunNotice : Overlay
         var game = GameManager.Instance;
         if (!game || !game.isGameOver || (scene != "GeneratedMap" && scene != "FinalBossMap"))
         {
-            endedCasual = null;
             if (Root) Dispose();
             return;
         }
-
-        // Changing the mode on the results screen cannot change the completed run.
-        endedCasual ??= rules.WasCasual;
-        if (endedCasual != true) return;
 
         var ui = game.uiManager;
         var screen = ui ? ui.deathScreen : null;
@@ -42,7 +36,8 @@ internal sealed class RunNotice : Overlay
             footer.anchoredPosition = new Vector2(0, 10);
             footer.sizeDelta = new Vector2(510, 26);
             Block("NoticeBackground", 0, 0, 510, 26, new Color(.06f, .05f, .09f, .8f), footer);
-            Label("CasualNotice", "Casual mode, score not shown on the leaderboards",
+            Label("ScoreNotice", rules.Ready ? "GigaBonk  /  Leaderboard uploads blocked" :
+                "Check settings! Turn off Upload to Leaderboards",
                 5, 0, 500, 26, 15, Gold, false, footer);
         }
         if (!Root.activeInHierarchy) Root.SetActive(true);

@@ -1,7 +1,9 @@
 {
   "name": "GigaBonk",
-  "version_number": "0.1.0",
-  "website_url": "",
-  "description": "See upcoming waves, track live DPS and speed, preview character stats and arrange your HUD. Optional faster chests in Casual mode. Press F3 to customize.",
-  "dependencies": ["BepInEx-BepInExPack_IL2CPP-6.0.794"]
+  "version_number": "0.1.2",
+  "website_url": "https://github.com/Niixhe/GigaBonk",
+  "description": "Outline visible enemies in the attack warning color. Track air jumps, live DPS, speed and upcoming waves. Press F3 to customize your HUD and chests. GigaBonk blocks score uploads. Turn off Upload to Leaderboards in MegaBonk settings.",
+  "dependencies": [
+    "BepInEx-BepInExPack_IL2CPP-6.0.794"
+  ]
 }

@@ -1,8 +1,12 @@
 # GigaBonk player guide
 
+> **Before your first run, open MegaBonk’s Settings and turn off “Upload to Leaderboards”.** Keep it off whenever a mod loader is active, even if you only use the HUD. Mods are unofficial.
+>
+> **Still on v0.1.0?** Competitive mode can pass scores to the game. Turn uploads off now and update to v0.1.2.
+
 Press **F3** to open or close GigaBonk. On a Mac, try **Fn+F3**. You can change the shortcut under **Settings**. Opening the menu does not pause a run.
 
-[HUD editor](#hud-editor) · [Modes](#competitive-and-casual) · [Damage](#damage-meter) · [Characters](#character-picker-stats) · [Speed](#speedometer-and-momentum-graph) · [Inputs](#input-display) · [Chests](#smart-fast-chests) · [Timeline](#event-timeline) · [Windows setup](#windows-setup)
+[HUD editor](#hud-editor) · [Leaderboards](#leaderboards-and-upgrades) · [Outlines](#enemy-outlines) · [Damage](#damage-meter) · [Characters](#character-picker-stats) · [Speed](#speedometer-and-momentum-graph) · [Jumps](#air-jumps) · [Inputs](#input-display) · [Chests](#smart-fast-chests) · [Timeline](#event-timeline) · [Windows setup](#windows-setup)
 
 ## HUD editor
 
@@ -16,14 +20,17 @@ Open **F3 → Edit HUD** from the main menu or during a run. The run continues w
 
 Gameplay widgets use MegaBonk’s HUD layer beneath native windows and controls. The run recap stays on the results screen independently of your in-run layout.
 
-## Competitive and Casual
+## Leaderboards and upgrades
 
-Click **Casual** or **Competitive** next to Close in the F3 bar. The main menu badge shows the selected mode. Check this before starting a run.
+GigaBonk v0.1.2 blocks score submission, queueing and the final Steam upload for every run. You can still browse leaderboards. The main menu badge, F3 bar and results screen show the upload status.
 
-- **Casual** is the default. It keeps existing preferences and blocks MegaBonk's score submission, leaderboard queue and upload methods. Viewing leaderboards stays available. A small message at the bottom of the results screen explains why a Casual score is absent, even if you switched back to Competitive during the run.
-- **Competitive** keeps the timeline, input display, speedometer and damage meter. Chest settings show **[INACTIVE]**. You can edit their saved values, but GigaBonk ignores all of them until you return to Casual.
-- Entering Casual at any point blocks score submission for the rest of that run, even across stages, a boss fight or a return to the menu. Switch to Competitive and start a fresh run to let MegaBonk handle scores again. The game still controls eligibility, including any restrictions on modded clients. GigaBonk never turns on the game's upload setting.
-- The score guard loads independently of the overlays. If a required hook fails, GigaBonk disables Casual features and shows a warning. In that situation score blocking cannot be guaranteed.
+GigaBonk leaves MegaBonk’s upload setting unchanged. If the score guard fails to load, GigaBonk disables chest changes and displays a warning. Check that **Upload to Leaderboards** is off in the game’s own settings before playing. This also protects against the plugin failing to load.
+
+To update from v0.1.0, close the game and use the same installation method as before. Update in your mod manager, run the new installer and select **Repair GigaBonk**, or replace the manual installation’s plugin DLL. If you used Competitive, the update selects **Vanilla** for chests. Otherwise, your chest preferences stay the same. Your HUD layout carries over. Updating cannot remove scores already submitted.
+
+## Enemy outlines
+
+Open **F3 → Settings → Enemy outlines** to cycle through **Thin** (default), **Bold** and **Off**. Visible enemies get an outline even between attacks. Change the attack warning color in MegaBonk’s visual settings to change the outline color too. Walls hide the outline, and existing game highlights take priority.
 
 ## Damage meter
 
@@ -35,19 +42,25 @@ On death or victory, the recap ranks all sources by total damage. A gold crown m
 
 ## Character picker stats
 
-Highlight a character before choosing a map to see the same stat names, values and bonuses as in Unlocks. GigaBonk creates a separate copy of the game's stats box and updates it when the selection changes. It hides the box for blacked-out characters. Both Casual and Competitive support it.
+Highlight a character before choosing a map to see the same stat names, values and bonuses as in Unlocks. GigaBonk creates a separate copy of the game's stats box and updates it when the selection changes. It hides the box for blacked-out characters.
 
 **F3 → Settings → Character picker stats** cycles through Bottom center (default), Follow cursor and Off. Cursor mode flips to the other side near the screen edge. The stats box lets clicks pass through.
 
 ## Speedometer and momentum graph
 
-**F3 → Speed** cycles between horizontal speed, full 3D speed and Off. The default horizontal reading measures movement across the map in game units per second (u/s). Jumping straight up or falling in place reads zero. Full 3D includes vertical movement. Both modes read the player's live velocity and work in Casual and Competitive.
+**F3 → Speed** cycles between horizontal speed, full 3D speed and Off. The default horizontal reading measures movement across the map in game units per second (u/s). Jumping straight up or falling in place reads zero. Full 3D includes vertical movement. Both readings use the player's live velocity.
 
 The graph scrolls left over four seconds of game time. Each column keeps the fastest frame in its interval so brief slide boosts remain visible. The newest column is gold. **4s PEAK** shows the highest speed in that window even with the graph hidden. Pausing freezes the history. Switching speed modes or changing stages resets it.
 
 When playing **Calcium**, the panel beside the speedometer shows **Speed Demon** as a percentage of its current cap. It reads the passive directly, so taking damage can drop the percentage even at the same speed. The number shakes lightly from 90% and more strongly at full charge. Pausing stops the shake.
 
 The meter starts below the keyboard display and follows its corner. Hiding the keyboard leaves the speedometer visible. In **F3 → Speed** you can also move it to the top or bottom center, turn off the graph, or adjust its size and opacity.
+
+## Air jumps
+
+**F3 → Jumps** shows how many extra jumps you have left in the air. Gold diamonds are available jumps, outlines are spent jumps, and the last jump pulses orange. The count follows the game’s air jump counter, so a free bounce does not spend a diamond.
+
+**Airborne** is the default. The indicator appears above your head when you leave the ground with extra jumps, flashes on landing and fades out. Choose **Always** to see the count on the ground too, or **Off** to hide it. Switch between diamonds, a number or both, move it below your feet, and adjust scale and opacity. Ten or more slots use a compact number. The indicator follows the character, so its position is set here instead of in Edit HUD.
 
 ## Input display
 
@@ -91,3 +104,13 @@ Run setup again to uninstall. Both options move files to a dated `GigaBonk-backu
 - **Full removal** shows the affected folders and plugin DLLs before confirmation. It moves the entire local BepInEx and dotnet directories, winhttp.dll, doorstop_config.ini and .doorstop_version when present. This includes pre-existing BepInEx mods, patches, runtime files and settings. Check the list before proceeding. External mod manager profiles, unrelated loaders and game saves are outside its scope.
 
 For mod manager installations, remove GigaBonk in the same profile. For manual installations, remove only `BepInEx/plugins/GigaBonk`.
+
+### CrossOver and Wine
+
+Use the same bottle for Setup and MegaBonk. Close the game, choose **Install GigaBonk** or **Repair GigaBonk**, then **Launch MegaBonk**. Leave Setup open until you see **GigaBonk loaded**. Setup checks for a fresh plugin startup line in `BepInEx/LogOutput.log`. The first launch can take several minutes.
+
+If Setup shows **Launch unconfirmed**, check the date on the log. A fresh log with errors can help identify a plugin problem. If the log is missing or old, confirm disk logging is enabled and check Wine’s settings for the bottle.
+
+Setup configures `winhttp` for `Megabonk.exe` using **Native then Builtin**. Existing custom overrides are preserved. To check this manually, open Wine Configuration in the game’s bottle, select or add `Megabonk.exe` under Applications, then check `winhttp` under Libraries. See the [BepInEx Wine guide](https://docs.bepinex.dev/articles/advanced/proton_wine.html).
+
+Detaching GigaBonk keeps BepInEx active. Full removal clears the override only when Setup created it for that game folder and it still has the original value.

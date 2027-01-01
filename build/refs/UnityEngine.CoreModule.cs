@@ -1,6 +1,11 @@
 namespace UnityEngine
 {
-    public struct Color { public Color(float r, float g, float b, float a) {} }
+    public struct Color
+    {
+        readonly float r,g,b,a;
+        public Color(float r, float g, float b, float a) { this.r=r; this.g=g; this.b=b; this.a=a; }
+        public bool Equals(Color other) => r == other.r && g == other.g && b == other.b && a == other.a;
+    }
     public struct Vector2 { public float x,y; public Vector2(float x, float y) { this.x=x; this.y=y; } }
     public struct Rect
     {
@@ -25,7 +30,11 @@ namespace UnityEngine
 #endif
         public System.IntPtr GetCachedPtr() => new System.IntPtr(GetInstanceID());
         public int GetInstanceID() => GetHashCode();
-        public static void Destroy(Object obj) { if (obj is GameObject g) GameObject.Live.Remove(g.Name); }
+        public static void Destroy(Object obj)
+        {
+            if (obj is GameObject g) GameObject.Live.Remove(g.Name);
+            if (obj is Component c) GameObject.Components.Remove(c);
+        }
         public static T FindObjectOfType<T>() => default;
         public static T FindObjectOfType<T>(bool includeInactive)
         {
@@ -80,7 +89,17 @@ namespace UnityEngine
         public GameObject gameObject { get; internal set; }
         public T GetComponent<T>() => gameObject.GetComponent<T>();
     }
-    public class Behaviour : Component {}
+    public class Behaviour : Component { public bool enabled { get; set; } = true; }
+    public class Renderer : Component
+    {
+        public bool enabled { get; set; } = true;
+        public bool isVisible { get; set; } = true;
+    }
+    public class Camera : Behaviour
+    {
+        public static Camera main { get; set; }
+        public Vector3 WorldToScreenPoint(Vector3 point) => point;
+    }
     public class MonoBehaviour : Behaviour { public MonoBehaviour(System.IntPtr pointer) {} }
     public class Transform : Component
     {

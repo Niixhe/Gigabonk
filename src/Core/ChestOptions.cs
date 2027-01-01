@@ -9,6 +9,15 @@ internal sealed class ChestOptions
     public readonly ConfigEntry<int> Mode, Speed;
     public readonly ConfigEntry<bool> KeepLegendary, AutoOpen, Guard;
 
+    // In 0.1.0 Competitive suppressed even saved Smart/auto-open preferences.
+    // Consume the old switch once so updates cannot turn automation on unexpectedly.
+    public static void MigrateLegacyMode(Plugin owner)
+    {
+        var legacy = owner.Config.Bind("General", "Competitive", false, "Legacy 0.1.0 preference.");
+        if (legacy.Value) new ChestOptions(owner).Mode.Value = (int)ChestMode.Vanilla;
+        owner.Config.Remove(new ConfigDefinition("General", "Competitive"));
+    }
+
     public ChestOptions(Plugin owner)
     {
         Mode = owner.Config.Bind("Chests", "Mode", 1, "0 Vanilla, 1 Fast, 2 Instant, 3 Smart.");

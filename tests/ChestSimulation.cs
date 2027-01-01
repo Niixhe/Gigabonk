@@ -171,9 +171,8 @@ static class ChestSimulation
         ChestTimingSimulation.Run(check, spin, Offer, Roll, Reveal, settings, Tick);
         Offer();
         Roll();
-        owner.Rules.Toggle();
-        check(Original(), "Competitive cancels an active Fast reveal immediately");
-        settings.Mode.Value = (int)ChestMode.Smart;
+        settings.Mode.Value = (int)ChestMode.Vanilla;
+        check(Original(), "Vanilla cancels an active Fast reveal immediately");
         settings.Guard.Value = settings.AutoOpen.Value = true;
         Offer();
         Tick();
@@ -183,11 +182,11 @@ static class ChestSimulation
         Reveal();
         Tick();
         check(Original() && !spin.skipped && ui.Opens == 1 && ui.Takes == 1 && Banish(),
-            "Competitive bypasses speed, Smart, auto-open and banish guard");
-        owner.Rules.Toggle();
+            "Vanilla bypasses speed, auto-open and banish guard");
+        settings.Mode.Value = (int)ChestMode.Smart;
         Offer();
         Tick();
-        check(ui.Opens == 2 && settings.Current == ChestMode.Smart, "return to Casual reuses saved Smart and auto-open");
+        check(ui.Opens == 2 && settings.Current == ChestMode.Smart, "return to Smart reuses saved auto-open");
         Roll();
         module.Dispose();
         check(Original() && !ChestModule.Available && Harmony.Prefixes.Keys.All(m => m.IsStatic) && Harmony.Postfixes.Count == 0,

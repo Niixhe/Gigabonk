@@ -2,80 +2,58 @@ using System;
 using System.Reflection;
 using Assets.Scripts.Steam;
 using Assets.Scripts.Utility;
-using BepInEx.Configuration;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace GigaBonk;
 
-// The score guard lives for the whole plugin session, independently of the HUD
-// and chest hooks. Returning to the main menu must not release delayed scores.
 internal sealed class RunRules
 {
     static RunRules current;
-    static bool installed;
-    readonly ConfigEntry<bool> competitive;
-    enum RunKind { Unknown, Competitive, Casual }
-    volatile RunKind run;
-    public bool WasCasual => Ready && (Casual || run == RunKind.Casual);
-    public bool Ready => installed;
-    public bool Casual => Ready && !competitive.Value;
-    public bool ScoresAllowed => Ready && run == RunKind.Competitive && !Casual;
+    static bool guardReady;
+    public bool Ready => guardReady;
+    public int RunNumber { get; private set; }
 
     public RunRules(Plugin owner)
     {
-        competitive = owner.Config.Bind("General", "Competitive", false,
-            "Disable gameplay changes. Score submission requires a fresh Competitive run.");
-        competitive.SettingChanged += OnModeChange;
+        bool initialized = current != null;
         current = this;
-        if (installed) return;
-        try
+        if (initialized) return;
+
+        var guard = new Harmony(Release.Id + ".scores");
+        bool Before(Type type, string name, Type[] parameters, string callback)
         {
-            var guard = new Harmony(Release.Id + ".scores");
-            void Before(Type type, string name, string callback)
+            try
             {
                 const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-                var target = type.GetMethod(name, flags) ?? throw new MissingMethodException(type.Name, name);
+                var target = type.GetMethod(name, flags, null, parameters, null)
+                    ?? throw new MissingMethodException(type.Name, name);
                 guard.Patch(target, prefix: new HarmonyMethod(typeof(RunRules).GetMethod(callback, flags)));
+                return true;
             }
-            Before(typeof(Leaderboards), nameof(Leaderboards.UploadScore), nameof(AllowScore));
-            Before(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.QueueLeaderboardUpload), nameof(AllowScore));
-            Before(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.UploadLeaderboardScore), nameof(AllowScore));
-            Before(typeof(MyTime), nameof(MyTime.OnNewRunStarted), nameof(NewRun));
-            installed = true;
-            owner.Log.LogInfo("Leaderboard score guard ready");
+            catch (Exception ex)
+            {
+                owner.Log.LogError("Could not patch " + type.Name + "." + name + ". " + ex);
+                return false;
+            }
         }
-        catch (Exception ex)
-        {
-            // Keep any successful upload blocks in place. Never enable assists
-            // if a game update makes the submission path uncertain.
-            owner.Log.LogError("Score guard unavailable. Casual features disabled. " + ex);
-        }
+
+        // Install each block independently. A changed queue API must never prevent
+        // the final Steam upload block from being installed, or vice versa.
+        var steamArgs = new[] { typeof(string), typeof(int), typeof(Il2CppStructArray<int>), typeof(bool) };
+        var steam = typeof(SteamLeaderboardsManagerNew);
+        bool upload = Before(steam, nameof(SteamLeaderboardsManagerNew.UploadLeaderboardScore), steamArgs, nameof(BlockScore));
+        bool queue = Before(steam, nameof(SteamLeaderboardsManagerNew.QueueLeaderboardUpload), steamArgs, nameof(BlockScore));
+        bool submit = Before(typeof(Leaderboards), nameof(Leaderboards.UploadScore), new[] { typeof(int) }, nameof(BlockScore));
+        guardReady = upload && queue && submit;
+        if (Ready) owner.Log.LogInfo("Leaderboard score guard ready. Uploads blocked for all runs.");
+        else owner.Log.LogError("Score guard incomplete. Chest changes disabled. Turn off Upload to Leaderboards in MegaBonk.");
+
+        // Run boundaries only reset the damage meter. They never affect uploads.
+        Before(typeof(MyTime), nameof(MyTime.OnNewRunStarted), Type.EmptyTypes, nameof(NewRun));
     }
 
-    void OnModeChange(object sender, EventArgs args)
-    {
-        if (Casual) run = RunKind.Casual;
-        else ChestModule.CancelForCompetitive();
-    }
+    static void NewRun() => current.RunNumber++;
 
-    public void Toggle()
-    {
-        if (!Ready) return;
-        competitive.Value = !competitive.Value;
-    }
-
-    public int RunNumber { get; private set; }
-    static void NewRun()
-    {
-        current.RunNumber++;
-        current.run = current.Casual ? RunKind.Casual : RunKind.Competitive;
-    }
-
-    // Returning true leaves all of MegaBonk's own restrictions and opt-outs intact.
-    static bool AllowScore()
-    {
-        if (current.ScoresAllowed) return true;
-        Host.Owner.Log.LogInfo("Leaderboard submission blocked for this run");
-        return false;
-    }
+    static bool BlockScore() => false;
 }

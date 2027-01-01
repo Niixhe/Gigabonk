@@ -16,7 +16,7 @@ try
         pack = args.Length > 2 ? File.ReadAllBytes(args[2]) : await Loader.Download();
     }
     game.Install(plugin, pack);
-    Console.WriteLine($"GigaBonk {Release.Version} files installed. In-game loading is checked separately.");
+    Console.WriteLine($"GigaBonk {Release.Version} files installed. Turn off Upload to Leaderboards in MegaBonk settings before playing.");
     return 0;
 }
 catch (Exception ex)

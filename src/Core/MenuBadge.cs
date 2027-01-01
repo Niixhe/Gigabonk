@@ -70,14 +70,14 @@ internal sealed class MenuBadge : Overlay
             Label("Shadow", word, right - 2, top + 4, 260, 44, 32, Ink, true);
             Label("Amber", word, right - 1, top + 2, 260, 44, 32, new Color(.9f,.41f,.01f,1), true);
             label = Label("Gold", word, right, top, 260, 44, 32, Gold, true);
-            status = Label("ModeBadge", "", right, top + 43, 260, 22, 13, Cream, true);
+            status = Label("ScoreBadge", "", right, top + 43, 260, 22, 13, Cream, true);
             previousStatus = null;
             previous = -1;
             Host.Owner.Log.LogInfo("Main menu badge created");
         }
         Resize();
-        string text = !rules.Ready ? "Score guard unavailable" :
-            rules.Casual ? "Casual  /  Scores off" : "Competitive";
+        string text = !rules.Ready ? "Turn off leaderboard uploads" :
+            "Leaderboard uploads blocked";
         if (previousStatus != text) status.text = previousStatus = text;
         int frame = Frame(Time.unscaledTime, shine.Value);
         if (previous != frame) label.text = Frames[previous = frame];

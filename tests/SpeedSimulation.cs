@@ -59,12 +59,11 @@ static class SpeedSimulation
         MyTime.paused = false;
         Frame();
         check(Text("SpeedValue") == "0.0" && Text("SpeedPeak") == "5.0", "vertical-only movement leaves horizontal speed at zero");
-        owner.Rules.Toggle();
         Frame(key:KeyCode.F3);
         Frame(612);
         Frame(230, 72);
-        check(!owner.Rules.Casual && Text("SpeedValue") == "12.0" && Text("SpeedPeak") == "12.0",
-            "F3 Speed selects 3D and works in Competitive");
+        check(Text("SpeedValue") == "12.0" && Text("SpeedPeak") == "12.0",
+            "F3 Speed selects 3D");
         Frame(220, 120);
         check(!options.Graph.Value && Rect("SpeedAnchor").sizeDelta.y == 42, "compact readout hides graph");
         Frame(220, 168);

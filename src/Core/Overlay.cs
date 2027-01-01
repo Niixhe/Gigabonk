@@ -93,12 +93,17 @@ internal abstract class Overlay : IModule
         Scale = next;
     }
 
+    protected void SetHudAlpha(float alpha)
+    {
+        if (lastAlpha != alpha) visibility.alpha = lastAlpha = alpha;
+    }
+
     protected void PlaceHud(RectTransform anchor, Widget widget, int opacity, float damageHeight = 0,
         RectTransform demon = null)
     {
         Resize(Layout.Saved[(int)widget].Scale);
         float alpha = Layout.Editing || (!hud && WindowManager.HasOpenWindow()) ? 0 : opacity / 100f;
-        if (lastAlpha != alpha) visibility.alpha = lastAlpha = alpha;
+        SetHudAlpha(alpha);
         HudBox box = Layout.Box(widget, Layout.Saved, damageHeight);
         var point = new Vector2(box.X, 1 - box.Y);
         var offset = new Vector2(box.Left, -box.Top);

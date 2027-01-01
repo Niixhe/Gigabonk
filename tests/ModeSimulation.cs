@@ -14,17 +14,33 @@ static class ModeSimulation
 
     static void Start() => Prefix(typeof(MyTime), nameof(MyTime.OnNewRunStarted));
 
-    static bool Scores(bool allowed) =>
-        (bool)Prefix(typeof(Leaderboards), nameof(Leaderboards.UploadScore)) == allowed &&
-        (bool)Prefix(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.QueueLeaderboardUpload)) == allowed &&
-        (bool)Prefix(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.UploadLeaderboardScore)) == allowed;
+    static bool ScoresBlocked() =>
+        !(bool)Prefix(typeof(Leaderboards), nameof(Leaderboards.UploadScore)) &&
+        !(bool)Prefix(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.QueueLeaderboardUpload)) &&
+        !(bool)Prefix(typeof(SteamLeaderboardsManagerNew), nameof(SteamLeaderboardsManagerNew.UploadLeaderboardScore));
 
     public static void Run(Action<bool,string> check)
     {
+        var upgraded = new Plugin();
+        upgraded.Config.Bind("General", "Competitive", false, "").Value = true;
+        var previous = new ChestOptions(upgraded);
+        previous.Mode.Value = (int)ChestMode.Smart;
+        previous.AutoOpen.Value = true;
+        upgraded.Load();
+        check(upgraded.Rules.Ready && previous.Current == ChestMode.Vanilla && ScoresBlocked(),
+            "Competitive upgrades keep all chest changes off and block scores before any run");
+        previous.Mode.Value = (int)ChestMode.Fast;
+        ChestOptions.MigrateLegacyMode(upgraded);
+        check(previous.Current == ChestMode.Fast, "legacy migration only applies once");
+        Start();
+        check(ScoresBlocked(), "upgrades block fresh-run uploads");
+
         var plugin = new Plugin();
-        plugin.Load();
-        var host = new Host(IntPtr.Zero);
         var saved = new ChestOptions(plugin);
+        saved.Mode.Value = (int)ChestMode.Smart;
+        plugin.Load();
+        check(saved.Current == ChestMode.Smart, "upgrades preserve active chest settings");
+        var host = new Host(IntPtr.Zero);
         var settings = new InputOptions(plugin);
         var game = GameManager.Instance = new GameManager { isPlaying = true };
         var player = MyInputManager.Player = new Player();
@@ -50,7 +66,7 @@ static class ModeSimulation
         bool Mounted() => GameObject.Live.Contains("GigaBonkInputs");
         Start();
         Frame();
-        check(plugin.Rules.Casual && Scores(false), "Casual blocks score creation, queue and upload");
+        check(plugin.Rules.Ready && ScoresBlocked(), "Guard blocks score creation, queue and upload");
         check(!Harmony.Prefixes.ContainsKey(typeof(SteamLeaderboardsManagerNew).GetMethod("DownloadLeaderboardEntries")),
             "leaderboard reads untouched");
         check(Mounted() && Enumerable.Range(0,7).Select(i => Label("KeyLabel" + i))
@@ -61,18 +77,22 @@ static class ModeSimulation
             "simultaneous movement, slide, interaction and jump");
         Frame(KeyCode.F3);
         check(!Pressed(0) && !Pressed(6), "menu suppresses key presses");
+        check(Label("Version").Contains("Turn off Upload to Leaderboards") && Label("ScoreStatus") == "Scores blocked",
+            "F3 reminds players to disable the game setting");
         Frame(x:440);
         Frame(x:925);
-        check(!plugin.Rules.Casual && Scores(false) && Label("Mode").Contains("Fresh run"),
-            "switching to Competitive cannot release a Casual run");
-        check(Enumerable.Range(0,5).All(i => Label("Option" + i).Contains("INACTIVE")) &&
-            Label("Option4").Contains("ON"), "all stored chest values marked inactive");
+        check(ScoresBlocked() && !GameObject.Live.Contains("ModeSwitch") && saved.Current == ChestMode.Smart,
+            "score indicator replaces the mode switch and ignores clicks");
+        Frame(x:200,y:72);
+        check(saved.Current == ChestMode.Vanilla && !Label("Option0").Contains("INACTIVE") &&
+            Enumerable.Range(1,4).All(i => Label("Option" + i).Contains("INACTIVE")) && ScoresBlocked(),
+            "Vanilla leaves only the chest mode active and still blocks scores");
         Frame(x:200,y:215);
-        check(saved.AutoOpen.Value && Label("Option3").Contains("INACTIVE"), "edit stored Casual values while inactive");
+        check(saved.AutoOpen.Value && Label("Option3").Contains("INACTIVE"), "Vanilla retains inactive preferences");
         Scene.TestName = "FinalBossMap";
         Frame();
-        check(Scores(false) && Mounted(), "stage changes do not restore uploads and inputs work in boss scene");
-        check(!Notice(), "hide Casual notice during gameplay");
+        check(ScoresBlocked() && Mounted(), "stage changes do not restore uploads and inputs work in boss scene");
+        check(!Notice(), "hide score notice during gameplay");
         var results = new DeathScreen { victoryScreen = new GameObject("Victory") };
         game.uiManager = new UiManager { deathScreen = results };
         results.victoryScreen.SetActive(false);
@@ -81,24 +101,22 @@ static class ModeSimulation
         check(!Notice(), "wait for the results panel during the end transition");
         results.victoryScreen.SetActive(true);
         Frame();
-        check(Notice() && Label("CasualNotice") == "Casual mode, score not shown on the leaderboards" &&
-            !Find<TextMeshProUGUI>("CasualNotice").raycastTarget, "show a non-interactive Casual footer on victory");
+        check(Notice() && Label("ScoreNotice") == "GigaBonk  /  Leaderboard uploads blocked" &&
+            !Find<TextMeshProUGUI>("ScoreNotice").raycastTarget, "show a non-interactive score footer on victory");
         Scene.TestName = "MainMenu";
         Frame();
         check(!Notice(), "clear the footer on return to menu");
         game.isGameOver = false;
-        check(Label("ModeBadge") == "Competitive", "main menu badge identifies the selected mode");
-        check(Scores(false) && !Mounted(), "delayed Casual scores stay blocked at the menu");
+        check(Label("ScoreBadge") == "Leaderboard uploads blocked", "main menu badge reports blocked submissions");
+        check(ScoresBlocked() && !Mounted(), "delayed scores stay blocked at the menu");
         Start();
         Scene.TestName = "GeneratedMap";
         Frame();
-        check(Scores(true) && !plugin.Rules.Casual && Mounted(), "fresh Competitive run delegates scores to MegaBonk");
+        check(ScoresBlocked() && Mounted(), "fresh run with Vanilla chests blocks all three upload methods");
         Frame(KeyCode.F3);
-        Frame(x:925);
-        check(plugin.Rules.Casual && !Label("Option3").Contains("INACTIVE") && saved.AutoOpen.Value &&
-            Scores(false), "Casual immediately blocks submissions and restores saved settings");
-        Frame(x:925);
-        check(Scores(false), "brief mid-run Casual toggle cannot be reversed for scoring");
+        Frame(x:200,y:72);
+        check(saved.Current == ChestMode.Fast && !Label("Option3").Contains("INACTIVE") && saved.AutoOpen.Value &&
+            ScoresBlocked(), "Fast restores saved preferences and leaves upload block in place");
         Frame(x:525);
         for (int i = 1; i <= 4; i++) Frame(x:220, y:72 + 48*i);
         check(settings.Corner.Value == 1 && settings.Size.Value == 120 && settings.Opacity.Value == 80 &&
@@ -114,7 +132,7 @@ static class ModeSimulation
         results.deadUiWindow = new GameObject("Death");
         game.isGameOver = true;
         Frame();
-        check(Notice(), "Casual notice survives a mid-run switch back to Competitive");
+        check(Notice(), "score notice after changing chest settings");
         results.deadUiWindow.SetActive(false);
         results.statsWindow = new GameObject("Stats");
         Frame();
@@ -123,21 +141,23 @@ static class ModeSimulation
         game.isGameOver = false;
         Start();
         Frame();
-        check(!Notice() && Scores(true), "new Competitive run clears the previous result");
+        check(!Notice() && ScoresBlocked(), "new run clears the previous result and keeps uploads blocked");
         game.isGameOver = true;
         Frame();
-        check(!Notice(), "Competitive results have no Casual notice");
-        plugin.Rules.Toggle();
-        Frame();
-        check(!Notice(), "changing mode after game over cannot relabel Competitive results");
-        plugin.Rules.Toggle();
+        check(Notice() && Label("ScoreNotice").Contains("blocked") && ScoresBlocked(),
+            "results show the upload block");
+        foreach (var mode in Enum.GetValues<ChestMode>())
+        {
+            saved.Mode.Value = (int)mode;
+            Frame();
+            check(Notice() && ScoresBlocked(), mode + " never releases a score after game over");
+        }
         game.isGameOver = false;
         Start();
-        plugin.Config.Bind("General","Competitive",false,"").Value = false;
-        plugin.Config.Bind("General","Competitive",false,"").Value = true;
-        check(Scores(false), "config edits respect the same run restriction");
+        plugin.Config.Bind("General", "Competitive", false, "").Value = true;
+        check(ScoresBlocked(), "changing the obsolete preference cannot enable uploads");
         host.OnDestroy();
-        check(Scores(false), "score protection survives HUD cleanup");
+        check(ScoresBlocked(), "score protection survives HUD cleanup");
         GameManager.Instance = null;
         MyInputManager.Player = null;
         Input.Held.Clear();

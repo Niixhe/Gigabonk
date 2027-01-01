@@ -116,6 +116,7 @@ try
     game.Install(dll, Pack());
     Check(game.Installed && game.HasLoader && game.Managed && !game.NeedsPack &&
         !File.Exists(At("README.md")) && !File.Exists(At("changelog.txt")), "clean installation and receipt");
+    LaunchSimulation.Run(game, Check);
     File.AppendAllText(At(Loader.Proxy), "changed");
     Blocked(() => game.Removal(true, false), "refuse full removal of an externally replaced loader");
     File.WriteAllBytes(At(Loader.Proxy), WindowsBinary());
@@ -177,4 +178,6 @@ SpeedSimulation.Run(Check);
 PickerSimulation.Run(Check);
 DamageSimulation.Run(Check);
 HudSimulation.Run(Check);
+JumpSimulation.Run(Check);
+OutlineSimulation.Run(Check);
 Console.WriteLine(checks + " checks passed.");

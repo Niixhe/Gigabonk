@@ -54,6 +54,7 @@ internal sealed class ChestModule : IModule
             Hook<EffectsRoll>(nameof(EffectsRoll.MoveNext), nameof(AfterEffectsStep), after: true);
             Hook<ChestOpening>(nameof(ChestOpening.Update), nameof(AfterIconUpdate), after: true);
             active = this;
+            options.Mode.SettingChanged += OnModeChange;
             owner.Log.LogInfo("Chest controls ready");
         }
         catch (Exception error)
@@ -72,11 +73,11 @@ internal sealed class ChestModule : IModule
         else hooks.Patch(method, prefix: patch);
     }
 
-    internal static void CancelForCompetitive()
+    void OnModeChange(object sender, EventArgs args)
     {
-        if (active == null) return;
-        try { active.Reset(); }
-        catch (Exception ex) { active.Fail(ex); }
+        if (options.Current != ChestMode.Vanilla) return;
+        try { Reset(); }
+        catch (Exception ex) { Fail(ex); }
     }
 
     bool Owns(ChestWindowUi ui) => window && ui && window.GetInstanceID() == ui.GetInstanceID();
@@ -103,7 +104,7 @@ internal sealed class ChestModule : IModule
         catch (Exception ex) { active.Fail(ex); }
     }
 
-    bool FastFor(ChestOpening source) => rules.Casual && fastRate > 1 && phase == Phase.Opening &&
+    bool FastFor(ChestOpening source) => rules.Ready && fastRate > 1 && phase == Phase.Opening &&
         opening && source && source.GetInstanceID() == opening.GetInstanceID();
 
     // MegaBonk yields a separate effects coroutine, then runs a per-frame
@@ -176,7 +177,7 @@ internal sealed class ChestModule : IModule
 
     static bool AllowBanish(ChestWindowUi __instance)
     {
-        if (active == null || !active.rules.Casual) return true;
+        if (active == null || !active.rules.Ready) return true;
         try
         {
             if (!active.Owns(__instance) || active.phase != Phase.Revealed) return true;
@@ -206,14 +207,14 @@ internal sealed class ChestModule : IModule
     {
         Reset();
         mode = options.Current;
-        if (!rules.Casual || mode == ChestMode.Vanilla || NativeSkip) return;
+        if (!rules.Ready || mode == ChestMode.Vanilla || NativeSkip) return;
         window = ui;
         phase = Phase.Offered;
     }
 
     void StartAnimation(ChestOpening source, ItemData item)
     {
-        if (!rules.Casual || phase != Phase.Offered || !window || !source || !window.chestOpening ||
+        if (!rules.Ready || phase != Phase.Offered || !window || !source || !window.chestOpening ||
             window.chestOpening.GetInstanceID() != source.GetInstanceID()) return;
         phase = Phase.Opening;
         if (!item || (item.rarity == EItemRarity.Legendary && options.KeepLegendary.Value)) return;
@@ -247,7 +248,7 @@ internal sealed class ChestModule : IModule
             scene = currentScene;
         }
         if (phase == Phase.Closed) return;
-        if (!rules.Casual || !window || options.Current == ChestMode.Vanilla)
+        if (!rules.Ready || !window || options.Current == ChestMode.Vanilla)
         {
             Reset();
             return;
@@ -310,6 +311,7 @@ internal sealed class ChestModule : IModule
     {
         if (active != this) return;
         active = null;
+        options.Mode.SettingChanged -= OnModeChange;
         try { Reset(); audio.Dispose(); }
         finally { RemoveHooks(); }
     }

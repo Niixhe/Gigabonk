@@ -34,7 +34,7 @@ internal sealed class Setup : Form
     Setup(string game, SetupFonts fonts)
     {
         this.fonts = fonts;
-        Text = "GigaBonk Setup";
+        Text = "GigaBonk Setup" + (Wine.Current != null ? " (Wine / CrossOver)" : "");
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         StartPosition = FormStartPosition.CenterScreen;
@@ -67,13 +67,7 @@ internal sealed class Setup : Form
             using var reader = new StreamReader(stream);
             MessageBox.Show(this, reader.ReadToEnd(), "Font credits", MessageBoxButtons.OK, MessageBoxIcon.Information);
         };
-        launch.Click += (_,_) => Guard(() =>
-        {
-            var g = new Game(path.Text);
-            var process = new ProcessStartInfo(g.At("Megabonk.exe")) { WorkingDirectory = g.Root, UseShellExecute = false };
-            process.EnvironmentVariables["WINEDLLOVERRIDES"] = "winhttp=n,b";
-            Process.Start(process);
-        });
+        launch.Click += async (_,_) => await Launch();
         install.Click += async (_,_) => await Install();
         remove.Click += (_,_) => Guard(Uninstall);
         path.TextChanged += (_,_) => Review();
@@ -120,10 +114,11 @@ internal sealed class Setup : Form
             game.CheckInstall();
             install.Enabled = true;
             if (game.Installed) install.Text = "Repair GigaBonk";
-            launch.Visible = game.Installed && game.HasLoader;
-            state.Text = launch.Visible ? "GigaBonk detected" : "MegaBonk found";
+            launch.Visible = game.Installed && !game.NeedsPack;
+            state.Text = launch.Visible ? "GigaBonk files found" : "MegaBonk found";
             detail.Text = game.NeedsPack ? "Setup will download BepInEx " + Release.Pack + " for Windows x64 and install GigaBonk. The first launch can take a few minutes."
                 : "Setup will reuse your existing BepInEx IL2CPP installation. Other plugins and settings stay in place.";
+            if (Wine.Current != null) detail.Text += " Setup configures winhttp for Megabonk.exe in this bottle.";
         }
         catch (Exception ex) { state.Text = "Check the game folder"; detail.Text = ex.Message; }
     }
@@ -132,6 +127,51 @@ internal sealed class Setup : Form
     {
         try { action(); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+    }
+
+    async Task Launch()
+    {
+        install.Enabled = remove.Enabled = browse.Enabled = path.Enabled = launch.Enabled = false;
+        try
+        {
+            var game = new Game(path.Text);
+            game.CheckInstall();
+            if (!game.Installed || game.NeedsPack) throw new IOException("Run Install or Repair before launching.");
+            Wine.Current?.Configure(game);
+            var check = new LaunchCheck(game);
+            using var process = Process.Start(LaunchCheck.StartInfo(game, Wine.Current != null));
+            state.Text = "Waiting for BepInEx...";
+            detail.Text = "First launch can take a few minutes. You can close Setup while the game loads.";
+            var timer = Stopwatch.StartNew();
+            while (timer.Elapsed.TotalMinutes < 4)
+            {
+                await Task.Delay(1000);
+                if (IsDisposed || Disposing) return;
+                if (check.Loaded())
+                {
+                    state.Text = "GigaBonk loaded";
+                    detail.Text = "Turn off Upload to Leaderboards in MegaBonk settings. Press F3 to open GigaBonk.";
+                    return;
+                }
+                if (check.HasNewLog) state.Text = "Waiting for GigaBonk...";
+                else if (timer.Elapsed.TotalSeconds >= 30) break;
+            }
+            state.Text = "Launch unconfirmed";
+            detail.Text = check.HasNewLog
+                ? "BepInEx wrote a log but GigaBonk did not confirm startup. Check BepInEx/LogOutput.log for errors."
+                : "No new BepInEx/LogOutput.log. Check the game folder and disk logging." +
+                  (Wine.Current != null ? " In this bottle, check that Megabonk.exe uses winhttp (native, builtin)." : "");
+        }
+        catch (Exception ex)
+        {
+            state.Text = "Check launch settings";
+            detail.Text = ex.GetBaseException().Message;
+        }
+        finally
+        {
+            if (!IsDisposed && !Disposing)
+                install.Enabled = remove.Enabled = browse.Enabled = path.Enabled = launch.Enabled = true;
+        }
     }
 
     async Task Install()
@@ -153,9 +193,10 @@ internal sealed class Setup : Form
             }
             state.Text = "Installing and verifying files...";
             await Task.Run(() => game.Install(bytes.ToArray(), pack));
+            Wine.Current?.Configure(game);
             Review();
-            state.Text = "GigaBonk installed";
-            detail.Text = "First launch may take a few minutes. Look for the yellow GigaBonk in the main menu. Press F3 for settings.";
+            state.Text = "GigaBonk files installed";
+            detail.Text = "Click Launch MegaBonk to verify startup. First launch may take a few minutes. Turn off Upload to Leaderboards in MegaBonk settings.";
         }
         catch (Exception ex)
         {
@@ -190,7 +231,8 @@ internal sealed class Setup : Form
             try
             {
                 var paths = game.Removal(full.Checked, keep.Checked);
-                preview.Text = "Move to a dated backup in the game folder\r\n\r\n" + string.Join("\r\n", paths)
+                preview.Text = (full.Checked && Wine.Current != null ? "Also remove Setup's unchanged MegaBonk winhttp override.\r\n\r\n" : "")
+                    + "Move to a dated backup in the game folder\r\n\r\n" + string.Join("\r\n", paths)
                     + (full.Checked ? "\r\n\r\nPlugin and patcher DLLs\r\n" + string.Join("\r\n", plugins)
                                     : "\r\n\r\nBepInEx and your other mods will stay active.");
             }
@@ -203,6 +245,7 @@ internal sealed class Setup : Form
         if (full.Checked && MessageBox.Show(this, "Move the entire BepInEx and dotnet folders, all installed BepInEx mods and loader files to backup?",
             "Confirm full removal", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         string backup = game.Remove(full.Checked, keep.Checked, plugins);
+        if (full.Checked) Guard(() => Wine.Current?.Remove(game));
         Review();
         MessageBox.Show(this, "Backup saved to\r\n" + backup, "Removal complete");
     }

@@ -15,9 +15,15 @@ namespace BepInEx.Configuration
             set { this.value = value; SettingChanged?.Invoke(this, EventArgs.Empty); }
         }
     }
+    public class ConfigDefinition
+    {
+        internal readonly string Path;
+        public ConfigDefinition(string section, string key) { Path = section + "/" + key; }
+    }
     public class ConfigFile
     {
         readonly System.Collections.Generic.Dictionary<string,object> entries = new();
+        public bool Remove(ConfigDefinition definition) => entries.Remove(definition.Path);
         public ConfigEntry<T> Bind<T>(string section, string key, T value, string description)
         {
             key = section + "/" + key;

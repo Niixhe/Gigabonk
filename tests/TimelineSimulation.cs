@@ -71,7 +71,6 @@ static class TimelineSimulation
             Add(time, time % 120 == 0 ? ETimelineEvent.ESwarm : ETimelineEvent.EMiniBoss, EEnemy.Ghost);
         var plugin = new Plugin();
         plugin.Load();
-        plugin.Rules.Toggle();
         var host = new Host(IntPtr.Zero);
         var options = new TimelineOptions(plugin);
         Scene.TestName = "GeneratedMap";
@@ -91,7 +90,7 @@ static class TimelineSimulation
         var timers = Find<TextMeshProUGUI>("Countdown");
         var slots = GameObject.Components.OfType<RectTransform>()
             .Where(c => c.gameObject.Name.Length == 10 && c.gameObject.Name.StartsWith("Encounter")).TakeLast(5).ToArray();
-        check(timers.Length == 5 && timers[0].text == "0:05" && timers[1].text == "1:05", "Competitive keeps five live timeline rows, rounded up");
+        check(timers.Length == 5 && timers[0].text == "0:05" && timers[1].text == "1:05", "show five live timeline rows, rounded up");
         check(slots.SequenceEqual(slots.OrderByDescending(r => r.anchoredPosition.y)),
             "nearest countdown is at the top, with later events below it");
         float pausedY = slots[0].anchoredPosition.y;

@@ -37,6 +37,12 @@ static class UiSimulation
         Step("MainMenu");
         check(!Badge(), "settings hide the badge");
         Step("MainMenu", x:220, y:65);
+        var outlines = EnemyOutlines.Preference(owner);
+        foreach (int value in new[] { 2, 0, 1 })
+        {
+            Step("MainMenu", x:220, y:264);
+            check(outlines.Value == value, "Settings cycles enemy outline style to " + value);
+        }
         Step("MainMenu", x:220, y:177);
         Step("MainMenu", KeyCode.F4);
         check(Badge() && !Cursor.visible && Cursor.lockState == CursorLockMode.Locked, "rebound F4 closes and restores cursor");

@@ -165,8 +165,8 @@ static class DamageSimulation
         Frame(key: KeyCode.F3);
         Scene.TestName = "FinalBossMap";
         Frame();
-        check(Visible() && !owner.Rules.Casual && Text("DamagePeak") == "PEAK DPS   200",
-            "Competitive and boss stage preserve the run peak");
+        check(Visible() && Text("DamagePeak") == "PEAK DPS   200",
+            "boss stage preserves the run peak");
         game.uiManager = new UiManager { hud = new GameObject("HUD") };
         game.uiManager.hud.SetActive(false);
         Frame();
